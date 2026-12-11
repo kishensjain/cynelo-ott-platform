@@ -68,7 +68,6 @@ router.put(
 router.delete(
   "/delete-review",
   authenticate,
-  checkSubscription,
   deleteReview,
 );
 

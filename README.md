@@ -172,7 +172,7 @@ The main versioned API prefix is `/api/v1`.
 | `GET` | `/api/v1/movies/random-movies` | Public | Random movie selection |
 | `GET` | `/api/v1/movies/specific-movie/:id` | Subscriber | Movie details and reviews |
 | `POST` | `/api/v1/movies/:id/reviews` | Subscriber | Add a review |
-| `DELETE` | `/api/v1/movies/delete-review` | Subscriber | Delete an allowed review |
+| `DELETE` | `/api/v1/movies/delete-review` | Owner or Admin | Delete an allowed review |
 | `POST` | `/api/v1/movies` | Admin | Create a movie with poster upload |
 | `PUT` | `/api/v1/movies/:id` | Admin | Update a movie |
 | `DELETE` | `/api/v1/movies/:id` | Admin | Delete a movie |

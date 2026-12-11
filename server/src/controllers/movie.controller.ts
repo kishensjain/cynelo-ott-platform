@@ -141,8 +141,7 @@ export const searchMovies = asyncHandler(async (req, res) => {
 
 export const getSpecificMovie = asyncHandler(async (req, res) => {
   const movie = await Movie.findById(req.params.id)
-    .populate("genre", "name")
-    .populate("reviews.user", "username");
+    .populate("genre", "name");
 
   if (!movie) {
     res.status(404);
@@ -336,10 +335,18 @@ export const deleteReview = asyncHandler(async (req, res) => {
   }
 
   const review = movie.reviews[reviewIndex];
+  const reviewUser = review.user as unknown;
+  const reviewOwnerId =
+    reviewUser &&
+    typeof reviewUser === "object" &&
+    "_id" in reviewUser &&
+    reviewUser._id
+      ? String(reviewUser._id)
+      : String(reviewUser);
 
   if (
     !req.user?.isAdmin &&
-    review.user.toString() !== req.user!._id.toString()
+    reviewOwnerId !== req.user!._id.toString()
   ) {
     res.status(403);
     throw new Error("You can only delete your own review");
