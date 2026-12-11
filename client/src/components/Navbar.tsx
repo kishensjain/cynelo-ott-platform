@@ -16,6 +16,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import SubscribeButton from "@/components/SubscribeButton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 function Navbar() {
   const { user, logout } = useAuthStore();
@@ -25,6 +33,8 @@ function Navbar() {
   const [query, setQuery] = useState(
     new URLSearchParams(location.search).get("query") || "",
   );
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const submitSearch = (e: React.SubmitEvent) => {
     e.preventDefault();
@@ -37,9 +47,15 @@ function Navbar() {
   };
 
   const handleLogout = async () => {
-    await logout();
-    toast.success("Signed out");
-    navigate("/");
+    setSigningOut(true);
+    try {
+      await logout();
+      setConfirmSignOut(false);
+      toast.success("Signed out");
+      navigate("/");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -104,7 +120,7 @@ function Navbar() {
                 <DropdownMenuSeparator />
 
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={handleLogout}>
+                  <DropdownMenuItem onClick={() => setConfirmSignOut(true)}>
                     <LogOut className="h-4 w-4" /> Sign out
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -131,6 +147,33 @@ function Navbar() {
           </div>
         )}
       </div>
+      <Dialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sign out of Cynelo?</DialogTitle>
+            <DialogDescription>
+              You will need to sign in again to access your account and
+              subscriber-only content.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmSignOut(false)}
+              disabled={signingOut}
+            >
+              Stay signed in
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleLogout}
+              disabled={signingOut}
+            >
+              {signingOut ? "Signing out..." : "Yes, sign out"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

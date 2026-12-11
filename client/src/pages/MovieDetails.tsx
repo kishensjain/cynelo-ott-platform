@@ -11,6 +11,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Movie } from "@/types";
 import SubscribeButton from "@/components/SubscribeButton";
 
@@ -37,6 +45,8 @@ function MovieDetails() {
   const [submitting, setSubmitting] = useState(false);
   const [subscriptionRequired, setSubscriptionRequired] = useState(false);
   const [likeSubmitting, setLikeSubmitting] = useState(false);
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
+  const [deletingReview, setDeletingReview] = useState(false);
 
   const load = async () => {
     if (!id) return;
@@ -136,12 +146,16 @@ function MovieDetails() {
 
   const removeReview = async (reviewId: string) => {
     if (!id) return;
+    setDeletingReview(true);
     try {
       await moviesApi.deleteReview(id, reviewId);
       toast.success("Review removed");
-      load();
+      setReviewToDelete(null);
+      await load();
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      setDeletingReview(false);
     }
   };
 
@@ -343,7 +357,7 @@ function MovieDetails() {
                     {review._id &&
                       (user?.isAdmin || review.user === user?._id) && (
                         <button
-                          onClick={() => removeReview(review._id!)}
+                          onClick={() => setReviewToDelete(review._id!)}
                           className="focus-ring rounded-sm text-slate-500 hover:text-red-400"
                           aria-label="Delete review"
                         >
@@ -357,6 +371,38 @@ function MovieDetails() {
             ))}
         </div>
       </div>
+      <Dialog
+        open={Boolean(reviewToDelete)}
+        onOpenChange={(open) => !open && setReviewToDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete your review?</DialogTitle>
+            <DialogDescription>
+              This permanently removes your rating and comment. This can't be
+              undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setReviewToDelete(null)}
+              disabled={deletingReview}
+            >
+              Keep review
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (reviewToDelete) removeReview(reviewToDelete);
+              }}
+              disabled={deletingReview}
+            >
+              {deletingReview ? "Deleting..." : "Yes, delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
