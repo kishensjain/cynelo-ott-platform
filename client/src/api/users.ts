@@ -20,6 +20,23 @@ export const usersApi = {
       .post<{ message: string; user: User }>("/subscriptions/subscribe")
       .then((res) => res.data),
 
+  createSubscriptionOrder: () =>
+    api
+      .post<{
+        keyId: string;
+        order: { id: string; amount: number; currency: string };
+      }>("/subscriptions/order")
+      .then((res) => res.data),
+
+  verifySubscriptionPayment: (payment: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) =>
+    api
+      .post<{ message: string; user: User }>("/subscriptions/verify", payment)
+      .then((res) => res.data),
+
   unsubscribe: () =>
     api
       .post<{ message: string; user: User }>("/subscriptions/unsubscribe")

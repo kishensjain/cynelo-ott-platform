@@ -7,6 +7,9 @@ export interface IUser {
   password: string;
   isAdmin: boolean;
   isSubscribed: boolean;
+  pendingRazorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpayOrderId?: string;
   likedMovies: Types.ObjectId[];
   watchlistMovies: Types.ObjectId[];
   createdAt: Date;
@@ -43,6 +46,15 @@ const userSchema = new mongoose.Schema<IUser>(
       type: Boolean,
       required: true,
       default: false,
+    },
+    pendingRazorpayOrderId: {
+      type: String,
+    },
+    razorpayPaymentId: {
+      type: String,
+    },
+    razorpayOrderId: {
+      type: String,
     },
     likedMovies: [{
       type: mongoose.Schema.Types.ObjectId,

@@ -1,6 +1,6 @@
 # Cynelo
 
-Cynelo is a full-stack movie catalog and OTT-style web application built with React, Express, MongoDB, and Cloudinary. Users can discover movies, search and filter the catalog, view metadata, submit reviews, and manage a mock subscription.
+Cynelo is a full-stack movie catalog and OTT-style web application built with React, Express, MongoDB, Cloudinary, and Razorpay. Users can discover movies, search and filter the catalog, view metadata, submit reviews, and manage a Razorpay subscription.
 
 > **Demo content notice:** Cynelo stores movie metadata, posters, cast information, ratings, and reviews for demonstration purposes. It does not host or distribute full-length copyrighted films.
 
@@ -11,7 +11,7 @@ Cynelo is a full-stack movie catalog and OTT-style web application built with Re
 - Movie metadata including posters, synopsis, cast, ratings, and reviews
 - JWT authentication stored in an HTTP-only cookie
 - User registration, login, logout, and profile editing
-- Mock subscription checkout with loading and success states
+- Razorpay subscription checkout with server-side signature verification
 - Subscriber-only movie details and review actions
 - Subscription cancellation for testing
 - Admin movie and genre management
@@ -85,7 +85,16 @@ PORT=5001
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
+
+RAZORPAY_KEY_ID=rzp_test_or_live_key_id
+RAZORPAY_KEY_SECRET=rzp_test_or_live_key_secret
+RAZORPAY_SUBSCRIPTION_AMOUNT=99900
+RAZORPAY_CURRENCY=INR
 ```
+
+Create a Razorpay account and use test credentials locally. Never expose
+`RAZORPAY_KEY_SECRET` to the frontend. `RAZORPAY_SUBSCRIPTION_AMOUNT` is in
+the smallest currency unit (for example, `99900` paise for ₹999).
 
 The frontend defaults to `http://localhost:5001/api/v1`. To use another API URL, create `client/.env`:
 
@@ -180,16 +189,16 @@ The main versioned API prefix is `/api/v1`.
 
 ### Subscriptions
 
-The payment flow is intentionally mocked. The subscribe endpoint waits briefly, then sets `isSubscribed` to `true`; no payment provider or charge is involved.
+Razorpay creates a server-side order, opens the secure Razorpay checkout, and
+only activates the subscription after the payment signature is verified.
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/subscribe` | Required | Simulate payment and activate subscription |
+| `POST` | `/api/v1/subscriptions/order` | Required | Create a Razorpay order |
+| `POST` | `/api/v1/subscriptions/verify` | Required | Verify payment signature and activate subscription |
 | `POST` | `/api/v1/unsubscribe` | Required | Cancel subscription for testing |
-| `POST` | `/api/subscribe` | Required | Alias for the subscribe endpoint |
-| `POST` | `/api/unsubscribe` | Required | Alias for the unsubscribe endpoint |
 
-The `checkSubscription` middleware returns `403` when an authenticated user does not have an active subscription. The frontend displays a locked-content panel and opens the mock checkout dialog.
+The `checkSubscription` middleware returns `403` when an authenticated user does not have an active subscription. The frontend displays a locked-content panel and opens the Razorpay checkout dialog.
 
 ## Authentication Flow
 
@@ -218,5 +227,5 @@ Movie posters are sent as multipart form data. Multer keeps the upload in memory
 ## Notes
 
 - Movie browsing remains public; movie detail and review content require an active subscription.
-- The mock payment form accepts any demo values and must not be used with real card information.
+- Payment card data is collected by Razorpay and is never sent to or stored by Cynelo.
 - Existing user documents receive `isSubscribed: false` through the Mongoose schema default when the field is introduced.

@@ -2,6 +2,8 @@ import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import asyncHandler from "../middlewares/asyncHandler.js";
 import generateToken from "../utils/createToken.js";
+import crypto from "crypto";
+import Razorpay from "razorpay";
 
 import type { HydratedDocument } from "mongoose";
 import type { IUser } from "../models/user.model.js";
@@ -129,25 +131,112 @@ export const updateCurrentUserProfile = asyncHandler(async (req, res) => {
 });
 
 export const subscribeUser = asyncHandler(async (req, res) => {
+  res.status(410).json({
+    message: "Direct subscription activation is no longer supported",
+  });
+});
+
+export const createSubscriptionOrder = asyncHandler(async (req, res) => {
+  if (!req.user) {
+    res.status(401);
+    throw new Error("Not authorized");
+  }
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) {
+    res.status(503);
+    throw new Error("Razorpay is not configured");
+  }
+
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    res.status(404);
+    throw new Error("User not found");
+  }
+  if (user.isSubscribed) {
+    res.status(409);
+    throw new Error("Subscription is already active");
+  }
+
+  const amount = Number(process.env.RAZORPAY_SUBSCRIPTION_AMOUNT || 99900);
+  if (!Number.isInteger(amount) || amount < 100) {
+    res.status(500);
+    throw new Error("Invalid Razorpay subscription amount");
+  }
+
+  const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+  const order = await razorpay.orders.create({
+    amount,
+    currency: process.env.RAZORPAY_CURRENCY || "INR",
+    receipt: `sub_${String(user._id).slice(-20)}`,
+    notes: { userId: String(user._id) },
+  });
+
+  user.pendingRazorpayOrderId = order.id;
+  await user.save();
+
+  res.json({ keyId, order });
+});
+
+export const verifySubscriptionPayment = asyncHandler(async (req, res) => {
   if (!req.user) {
     res.status(401);
     throw new Error("Not authorized");
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  const {
+    razorpay_order_id: orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: signature,
+  } = req.body;
+  if (!orderId || !paymentId || !signature) {
+    res.status(400);
+    throw new Error("Missing Razorpay payment details");
+  }
 
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
-    { isSubscribed: true },
-    { new: true },
-  ).populate("likedMovies").populate("watchlistMovies");
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keySecret) {
+    res.status(503);
+    throw new Error("Razorpay is not configured");
+  }
 
+  const user = await User.findById(req.user._id);
   if (!user) {
     res.status(404);
     throw new Error("User not found");
   }
+  if (!user.pendingRazorpayOrderId || user.pendingRazorpayOrderId !== orderId) {
+    res.status(400);
+    throw new Error("Razorpay order does not belong to this user");
+  }
 
-  res.json({ message: "Subscription activated", user: serializeUser(user) });
+  const expected = crypto
+    .createHmac("sha256", keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+  const signatureBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  const validSignature =
+    signatureBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+  if (!validSignature) {
+    res.status(400);
+    throw new Error("Payment signature verification failed");
+  }
+
+  user.isSubscribed = true;
+  user.pendingRazorpayOrderId = undefined;
+  user.razorpayOrderId = orderId;
+  user.razorpayPaymentId = paymentId;
+  await user.save();
+
+  const populatedUser = await User.findById(user._id)
+    .populate("likedMovies")
+    .populate("watchlistMovies");
+  res.json({
+    message: "Subscription activated",
+    user: serializeUser(populatedUser!),
+  });
 });
 
 export const unsubscribeUser = asyncHandler(async (req, res) => {
@@ -159,7 +248,7 @@ export const unsubscribeUser = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     req.user._id,
     { isSubscribed: false },
-    { new: true },
+    { returnDocument: "after" },
   ).populate("likedMovies").populate("watchlistMovies");
 
   if (!user) {
