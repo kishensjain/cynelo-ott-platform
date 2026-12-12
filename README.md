@@ -88,13 +88,13 @@ CLOUDINARY_API_SECRET=your-api-secret
 
 RAZORPAY_KEY_ID=rzp_test_or_live_key_id
 RAZORPAY_KEY_SECRET=rzp_test_or_live_key_secret
-RAZORPAY_SUBSCRIPTION_AMOUNT=99900
+RAZORPAY_SUBSCRIPTION_AMOUNT=subscription_amount
 RAZORPAY_CURRENCY=INR
 ```
 
 Create a Razorpay account and use test credentials locally. Never expose
 `RAZORPAY_KEY_SECRET` to the frontend. `RAZORPAY_SUBSCRIPTION_AMOUNT` is in
-the smallest currency unit (for example, `99900` paise for ₹999).
+the smallest currency unit (for example, `84900` paise for ₹849).
 
 The frontend defaults to `http://localhost:5001/api/v1`. To use another API URL, create `client/.env`:
 

@@ -146,7 +146,7 @@ function SubscribeButton({ onSubscribed }: { onSubscribed?: () => void }) {
             <div className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Cynelo Unlimited</span>
-                <span className="font-medium text-amber-200">₹999 / month</span>
+                <span className="font-medium text-amber-200">₹849 / month</span>
               </div>
               <p className="mt-1 text-xs text-slate-500">
                 Unlock movie details, reviews, and subscriber content.

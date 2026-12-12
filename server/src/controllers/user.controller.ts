@@ -158,7 +158,7 @@ export const createSubscriptionOrder = asyncHandler(async (req, res) => {
     throw new Error("Subscription is already active");
   }
 
-  const amount = Number(process.env.RAZORPAY_SUBSCRIPTION_AMOUNT || 99900);
+  const amount = Number(process.env.RAZORPAY_SUBSCRIPTION_AMOUNT || 84900);
   if (!Number.isInteger(amount) || amount < 100) {
     res.status(500);
     throw new Error("Invalid Razorpay subscription amount");
