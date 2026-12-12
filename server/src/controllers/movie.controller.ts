@@ -167,12 +167,56 @@ export const toggleMovieLike = asyncHandler(async (req, res) => {
 
   const alreadyLiked = user.likedMovies.some((id) => id.toString() === movieId);
   if (alreadyLiked) {
-    await User.updateOne({ _id: user._id }, { $pull: { likedMovies: movieId } });
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $pull: {
+          likedMovies: movieId,
+          watchlistMovies: movieId,
+        },
+      },
+    );
   } else {
-    await User.updateOne({ _id: user._id }, { $addToSet: { likedMovies: movieId } });
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $addToSet: {
+          likedMovies: movieId,
+          watchlistMovies: movieId,
+        },
+      },
+    );
   }
 
   res.json({ liked: !alreadyLiked });
+});
+
+export const toggleMovieWatchlist = asyncHandler(async (req, res) => {
+  const movieId = req.params.id;
+  const movieExists = await Movie.exists({ _id: movieId });
+  if (!movieExists) {
+    res.status(404);
+    throw new Error("Movie not found");
+  }
+
+  const user = await User.findById(req.user!._id);
+  if (!user) {
+    res.status(404);
+    throw new Error("User not found");
+  }
+
+  const isInWatchlist = user.watchlistMovies.some(
+    (id) => id.toString() === movieId,
+  );
+
+  await User.updateOne(
+    { _id: user._id },
+    isInWatchlist
+      ? { $pull: { watchlistMovies: movieId } }
+      : { $addToSet: { watchlistMovies: movieId } },
+  );
+
+  res.json({ saved: !isInWatchlist });
 });
 
 export const updateMovie = asyncHandler(async (req, res) => {
@@ -309,6 +353,15 @@ export const deleteMovie = asyncHandler(async (req, res) => {
   }
 
   await movie.deleteOne();
+  await User.updateMany(
+    {},
+    {
+      $pull: {
+        likedMovies: movie._id,
+        watchlistMovies: movie._id,
+      },
+    },
+  );
 
   res.json({
     message: "Movie deleted successfully",

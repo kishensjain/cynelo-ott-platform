@@ -47,6 +47,7 @@ export interface User {
   isAdmin: boolean;
   isSubscribed: boolean;
   likedMovies?: Array<Movie | string>;
+  watchlistMovies?: Array<Movie | string>;
 }
 
 export interface ApiError {

@@ -8,6 +8,7 @@ export interface IUser {
   isAdmin: boolean;
   isSubscribed: boolean;
   likedMovies: Types.ObjectId[];
+  watchlistMovies: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +47,11 @@ const userSchema = new mongoose.Schema<IUser>(
     likedMovies: [{
       type: mongoose.Schema.Types.ObjectId,
       ref: "Movie",
+    }],
+    watchlistMovies: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Movie",
+      default: [],
     }],
   },
   {

@@ -26,7 +26,7 @@ export function Profile() {
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [loadingLikedMovies, setLoadingLikedMovies] = useState(true);
+  const [loadingWatchlist, setLoadingWatchlist] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -38,7 +38,7 @@ export function Profile() {
         if (active) toast.error(errorMessage(error));
       })
       .finally(() => {
-        if (active) setLoadingLikedMovies(false);
+        if (active) setLoadingWatchlist(false);
       });
 
     return () => {
@@ -137,18 +137,18 @@ export function Profile() {
         </Button>
       </form>
 
-      <section className="mt-10 border-t border-white/10 pt-6">
-        <h2 className="font-semibold text-xl text-slate-100">Liked movies</h2>
-        {loadingLikedMovies ? (
-          <p className="mt-2 text-sm text-slate-400">Loading liked movies...</p>
-        ) : user.likedMovies?.some((movie) => typeof movie !== "string") ? (
+      <section id="watchlist" className="mt-10 border-t border-white/10 pt-6">
+        <h2 className="font-semibold text-xl text-slate-100">My watchlist</h2>
+        {loadingWatchlist ? (
+          <p className="mt-2 text-sm text-slate-400">Loading watchlist...</p>
+        ) : (user.watchlistMovies || user.likedMovies)?.some((movie) => typeof movie !== "string") ? (
           <div className="mt-4 flex flex-wrap gap-x-8 gap-y-10">
-            {user.likedMovies.filter((movie): movie is import("@/types").Movie => typeof movie !== "string").map((movie) => (
+            {(user.watchlistMovies || user.likedMovies)?.filter((movie): movie is import("@/types").Movie => typeof movie !== "string").map((movie) => (
               <MovieCard key={movie._id} movie={movie} />
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-slate-400">Movies you like will appear here.</p>
+          <p className="mt-2 text-sm text-slate-400">Movies you save will appear here.</p>
         )}
       </section>
 

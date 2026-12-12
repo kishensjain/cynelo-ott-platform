@@ -16,6 +16,9 @@ export const moviesApi = {
   toggleLike: (id: string) =>
     api.post<{ liked: boolean }>(`/movies/${id}/like`).then((r) => r.data),
 
+  toggleWatchlist: (id: string) =>
+    api.post<{ saved: boolean }>(`/movies/${id}/watchlist`).then((r) => r.data),
+
   getNew: () => api.get<Movie[]>("/movies/new-movies").then((r) => r.data),
 
   getTop: () => api.get<Movie[]>("/movies/top-movies").then((r) => r.data),

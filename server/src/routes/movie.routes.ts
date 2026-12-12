@@ -14,6 +14,7 @@ import {
   getTopMovies,
   getRandomMovies,
   toggleMovieLike,
+  toggleMovieWatchlist,
 } from "../controllers/movie.controller.js";
 
 import {
@@ -39,6 +40,7 @@ router.get("/new-movies", getNewMovies);
 router.get("/top-movies", getTopMovies);
 router.get("/random-movies", getRandomMovies);
 router.post("/:id/like", authenticate, checkId, toggleMovieLike);
+router.post("/:id/watchlist", authenticate, checkId, toggleMovieWatchlist);
 
 router.post(
   "/:id/reviews",

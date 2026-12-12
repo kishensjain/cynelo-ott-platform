@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
-import { Film, Search, User as UserIcon, LogOut, Shield } from "lucide-react";
+import { Film, Search, User as UserIcon, LogOut, Shield, Bookmark } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/store/authStore";
 import { Input } from "@/components/ui/input";
@@ -109,6 +109,9 @@ function Navbar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate("/profile")}>
                     <UserIcon className="h-4 w-4" /> Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/profile#watchlist")}>
+                    <Bookmark className="h-4 w-4" /> My watchlist
                   </DropdownMenuItem>
                   {user.isAdmin && (
                     <DropdownMenuItem onClick={() => navigate("/admin/movies")}>

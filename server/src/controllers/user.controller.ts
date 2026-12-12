@@ -6,14 +6,23 @@ import generateToken from "../utils/createToken.js";
 import type { HydratedDocument } from "mongoose";
 import type { IUser } from "../models/user.model.js";
 
-const serializeUser = (user: HydratedDocument<IUser>) => ({
-  _id: user._id,
-  username: user.username,
-  email: user.email,
-  isAdmin: user.isAdmin,
-  isSubscribed: user.isSubscribed,
-  likedMovies: "likedMovies" in user ? user.likedMovies : [],
-});
+const serializeUser = (user: HydratedDocument<IUser>) => {
+  const likedMovies = "likedMovies" in user ? user.likedMovies : [];
+  const watchlistMovies =
+    "watchlistMovies" in user && user.watchlistMovies.length
+      ? user.watchlistMovies
+      : likedMovies;
+
+  return {
+    _id: user._id,
+    username: user.username,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    isSubscribed: user.isSubscribed,
+    likedMovies,
+    watchlistMovies,
+  };
+};
 
 export const createUser = asyncHandler(async (req, res) => {
   const { username, email, password } = req.body;
@@ -81,7 +90,9 @@ export const getCurrentUserProfile = asyncHandler(async (req, res) => {
     res.status(401);
     throw new Error("Not authorized");
   }
-  const user = await User.findById(req.user._id).populate("likedMovies");
+  const user = await User.findById(req.user._id)
+    .populate("likedMovies")
+    .populate("watchlistMovies");
   if (!user) {
     res.status(404);
     throw new Error("User not found");
@@ -111,7 +122,9 @@ export const updateCurrentUserProfile = asyncHandler(async (req, res) => {
   }
 
   const updatedUser = await user.save();
-  const profile = await User.findById(updatedUser._id).populate("likedMovies");
+  const profile = await User.findById(updatedUser._id)
+    .populate("likedMovies")
+    .populate("watchlistMovies");
   res.json(serializeUser(profile!));
 });
 
@@ -127,7 +140,7 @@ export const subscribeUser = asyncHandler(async (req, res) => {
     req.user._id,
     { isSubscribed: true },
     { new: true },
-  ).populate("likedMovies");
+  ).populate("likedMovies").populate("watchlistMovies");
 
   if (!user) {
     res.status(404);
@@ -147,7 +160,7 @@ export const unsubscribeUser = asyncHandler(async (req, res) => {
     req.user._id,
     { isSubscribed: false },
     { new: true },
-  ).populate("likedMovies");
+  ).populate("likedMovies").populate("watchlistMovies");
 
   if (!user) {
     res.status(404);
