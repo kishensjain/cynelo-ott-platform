@@ -4,6 +4,7 @@ import asyncHandler from "../middlewares/asyncHandler.js";
 import { Request } from "express";
 import cloudinary from "../config/cloudinary.js";
 import User from "../models/user.model.js";
+import OpenAI, { APIConnectionError, APIError } from "openai";
 
 const normalizePagination = (req: Request) => {
   const page = Math.max(
@@ -210,17 +211,15 @@ export const chatAboutMovie = asyncHandler(async (req, res) => {
     `Title: ${movie.name}\nYear: ${movie.year}\nGenre: ${genreName}\n` +
     `Cast: ${cast || "Not provided"}\nSummary: ${movie.detail}`;
 
-  const apiUrl =
-    (process.env.OLLAMA_API_URL || "https://ollama.com/v1").replace(/\/$/, "") +
-    "/chat/completions";
+  const ollama = new OpenAI({
+    baseURL: process.env.OLLAMA_API_URL || "https://ollama.com/v1",
+    apiKey,
+  });
 
-  const response = await fetch(apiUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  let reply: string | null | undefined;
+
+  try {
+    const response = await ollama.chat.completions.create({
       model: process.env.OLLAMA_MODEL || "deepseek-v4.1-flash",
       messages: [
         { role: "system", content: systemPrompt },
@@ -228,30 +227,21 @@ export const chatAboutMovie = asyncHandler(async (req, res) => {
         { role: "user", content: message },
       ],
       temperature: 0.2,
-    }),
-  });
+    });
 
-  if (!response.ok) {
-    const providerError = await response.text();
-    console.error("Ollama chat request failed", response.status, providerError.slice(0, 300));
-
-    if (response.status === 402) {
-      res.status(503);
-      throw new Error("AI chat is temporarily unavailable");
-    }
-    if (response.status === 401 || response.status === 403) {
-      res.status(503);
-      throw new Error("AI chat is temporarily unavailable");
+    reply = response.choices[0]?.message?.content?.trim();
+  } catch (error) {
+    if (error instanceof APIConnectionError) {
+      console.error("Could not connect to Ollama");
+    } else if (error instanceof APIError) {
+      console.error("Ollama chat request failed", error.status, error.message);
+    } else {
+      console.error("Unexpected Ollama chat error", error);
     }
 
-    res.status(502);
-    throw new Error("The AI service is temporarily unavailable");
+    res.status(503);
+    throw new Error("AI chat is temporarily unavailable");
   }
-
-  const result = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const reply = result.choices?.[0]?.message?.content?.trim();
 
   if (!reply) {
     res.status(502);
