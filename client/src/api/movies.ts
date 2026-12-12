@@ -49,4 +49,13 @@ export const moviesApi = {
         data: { movieId, reviewId },
       })
       .then((r) => r.data),
+
+  chat: (
+    id: string,
+    message: string,
+    history: Array<{ role: "user" | "assistant"; content: string }>,
+  ) =>
+    api
+      .post<{ reply: string }>(`/movies/${id}/chat`, { message, history })
+      .then((r) => r.data),
 };

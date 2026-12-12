@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import type { Movie } from "@/types";
 import SubscribeButton from "@/components/SubscribeButton";
+import MovieChat from "@/components/MovieChat";
 
 const isSubscriptionError = (error: unknown) =>
   Boolean(
@@ -403,6 +404,7 @@ function MovieDetails() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <MovieChat movie={movie} />
     </div>
   );
 }

@@ -151,6 +151,116 @@ export const getSpecificMovie = asyncHandler(async (req, res) => {
   res.json(movie);
 });
 
+export const chatAboutMovie = asyncHandler(async (req, res) => {
+  const movie = await Movie.findById(req.params.id).populate("genre", "name");
+
+  if (!movie) {
+    res.status(404);
+    throw new Error("Movie or series not found");
+  }
+
+  const message = typeof req.body.message === "string" ? req.body.message.trim() : "";
+  const history = Array.isArray(req.body.history) ? req.body.history : [];
+
+  if (!message) {
+    res.status(400);
+    throw new Error("A message is required");
+  }
+  if (message.length > 2000) {
+    res.status(400);
+    throw new Error("Message is too long");
+  }
+
+  const apiKey = process.env.OLLAMA_API_KEY;
+  if (!apiKey) {
+    res.status(503);
+    throw new Error("AI chat is not configured");
+  }
+
+  const genreName =
+    typeof movie.genre === "object" && movie.genre && "name" in movie.genre
+      ? String(movie.genre.name)
+      : "Unknown";
+  const cast = Array.isArray(movie.cast) ? movie.cast.join(", ") : "";
+  type ChatHistoryItem = { role: "user" | "assistant"; content: string };
+  const safeHistory: ChatHistoryItem[] = history
+    .slice(-8)
+    .filter(
+      (item: unknown): item is ChatHistoryItem =>
+        Boolean(
+          item &&
+            typeof item === "object" &&
+            ("role" in item &&
+              (item.role === "user" || item.role === "assistant") &&
+              "content" in item &&
+              typeof item.content === "string"),
+        ),
+    )
+    .map((item: ChatHistoryItem) => ({
+      role: item.role,
+      content: item.content.slice(0, 2000),
+    }));
+
+  const systemPrompt =
+    `You are a helpful movie and series assistant for Cynelo. ` +
+    `Only answer using the title information supplied below and facts you can reliably know. ` +
+    `If a question cannot be answered from that context or reliable knowledge, kindly say "I don't know." ` +
+    `Do not invent plot details, cast, release information, or trivia. ` +
+    `Keep answers concise and focused on the title.\n\n` +
+    `Title: ${movie.name}\nYear: ${movie.year}\nGenre: ${genreName}\n` +
+    `Cast: ${cast || "Not provided"}\nSummary: ${movie.detail}`;
+
+  const apiUrl =
+    (process.env.OLLAMA_API_URL || "https://ollama.com/v1").replace(/\/$/, "") +
+    "/chat/completions";
+
+  const response = await fetch(apiUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: process.env.OLLAMA_MODEL || "deepseek-v4.1-flash",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...safeHistory,
+        { role: "user", content: message },
+      ],
+      temperature: 0.2,
+    }),
+  });
+
+  if (!response.ok) {
+    const providerError = await response.text();
+    console.error("Ollama chat request failed", response.status, providerError.slice(0, 300));
+
+    if (response.status === 402) {
+      res.status(503);
+      throw new Error("AI chat is temporarily unavailable");
+    }
+    if (response.status === 401 || response.status === 403) {
+      res.status(503);
+      throw new Error("AI chat is temporarily unavailable");
+    }
+
+    res.status(502);
+    throw new Error("The AI service is temporarily unavailable");
+  }
+
+  const result = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const reply = result.choices?.[0]?.message?.content?.trim();
+
+  if (!reply) {
+    res.status(502);
+    throw new Error("The AI service returned an empty response");
+  }
+
+  res.json({ reply });
+});
+
 export const toggleMovieLike = asyncHandler(async (req, res) => {
   const movieId = req.params.id;
   const movieExists = await Movie.exists({ _id: movieId });
